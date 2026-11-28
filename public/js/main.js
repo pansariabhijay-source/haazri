@@ -3,7 +3,8 @@ import { api } from './api.js';
 import { Voice } from './voice.js';
 import { Conversation } from './convo.js';
 import { ReviewerConsole } from './console.js';
-import { $, $$, html, toast } from './ui.js';
+import { $, $$, html, toast, ic } from './ui.js';
+import { icon } from './icons.js';
 import * as home from './screens/home.js';
 import * as hisaab from './screens/hisaab.js';
 import * as certificate from './screens/certificate.js';
@@ -63,8 +64,9 @@ const app = {
 
   renderChrome() {
     const w = this.state.worker;
-    $('#workerBtn').innerHTML = String(html`<span class="av">${w.name[0]}</span>${w.name_hi.split(' ')[0]} ▾`);
-    $('#muteBtn').textContent = this.voice.muted ? '🔇' : '🔊';
+    const initials = w.name.split(' ').map((p) => p[0]).join('').slice(0, 2);
+    $('#workerBtn').innerHTML = String(html`<span class="av">${initials}</span>${w.name_hi.split(' ')[0]}${ic('chevronDown', { size: 16 })}`);
+    $('#muteBtn').innerHTML = icon(this.voice.muted ? 'volumeOff' : 'volume', { size: 19 });
     this.updateOffline();
   },
 
@@ -72,7 +74,7 @@ const app = {
     let queued = 0;
     try { queued = JSON.parse(localStorage.getItem('haazri.outbox') || '[]').length; } catch { /* ignore */ }
     $('#offlineBar').hidden = navigator.onLine && !queued;
-    if (!navigator.onLine || queued) $('#offlineBar').textContent = `नेट नहीं है — ${queued} हाज़िरी फ़ोन में रखी है, नेट आते ही भेज देंगे · Offline: ${queued} saved on phone`;
+    if (!navigator.onLine || queued) $('#offlineBar').innerHTML = `${icon('wifiOff', { size: 16 })}<span>नेट नहीं है — ${queued} हाज़िरी फ़ोन में रखी है, नेट आते ही भेज देंगे</span>`;
   },
 
   async render() {
@@ -111,9 +113,9 @@ function workerMenu(anchor) {
   const menu = document.createElement('div');
   menu.className = 'menu';
   const workers = app.config.workers.filter((w) => !['w_bablu', 'w_chhotu', 'w_guddu'].includes(w.id));
-  menu.innerHTML = String(html`<div class="label" style="padding:6px 10px">किसकी हाज़िरी? · Log as</div>${workers.map((w) => html`
-    <button data-action="switch-worker" data-id="${w.id}" class="${w.id === app.workerId ? 'cur' : ''}"><span class="av" style="width:24px;height:24px;border-radius:50%;background:var(--green-bg);display:inline-flex;align-items:center;justify-content:center;font-weight:800">${w.name[0]}</span>${w.name_hi} <span class="en">${w.trade}</span></button>`)}
-    <div class="en" style="padding:6px 10px">Demo: switch to a co-worker to see their logs verify each other.</div>`);
+  menu.innerHTML = String(html`<div class="menu-head label">किसकी हाज़िरी? · Log as</div>${workers.map((w) => html`
+    <button data-action="switch-worker" data-id="${w.id}" class="${w.id === app.workerId ? 'cur' : ''}"><span class="av">${w.name.split(' ').map((p) => p[0]).join('').slice(0, 2)}</span><span class="mtxt"><b>${w.name_hi}</b><span class="en">${w.trade}</span></span></button>`)}
+    <div class="menu-foot en">Demo: switch to a co-worker to see their logs verify each other.</div>`);
   $('#phone').appendChild(menu);
   setTimeout(() => document.addEventListener('click', function off(e) { if (!menu.contains(e.target) && e.target !== anchor) { menu.remove(); document.removeEventListener('click', off); } }), 0);
 }
@@ -153,7 +155,14 @@ function onClick(e) {
   if (fn) { e.preventDefault(); fn(el, e); }
 }
 
+function paintStaticIcons() {
+  $$('#tabbar a[data-ic]').forEach((a) => { a.querySelector('.tab-ic').innerHTML = icon(a.dataset.ic, { size: 23, stroke: 1.9 }); });
+  $('#micFab').innerHTML = icon('mic', { size: 28, stroke: 2.2 });
+  $('#consoleBtn').innerHTML = icon('flask', { size: 18 });
+}
+
 async function boot() {
+  paintStaticIcons();
   app.config = await api.config();
   app.voice = new Voice(app.config);
   app.voice.workerId = app.workerId;

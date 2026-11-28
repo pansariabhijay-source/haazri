@@ -1,4 +1,4 @@
-import { html, rupees, chip, toast, ring } from '../ui.js';
+import { html, toast, ring, ic } from '../ui.js';
 import { api } from '../api.js';
 import { dateShort, WORK_TYPES } from '/shared/hindi.js';
 import * as S from '../say.js';
@@ -12,11 +12,12 @@ export async function render(app) {
   if (!data.eligible) return notYet(app, data);
   const cert = data.latest;
   if (!cert) {
-    return html`<div class="h1">सर्टिफिकेट</div><div class="sub">90-day work certificate</div>
-      <div class="card" style="text-align:center">${ring(s.pakka)}
-        <div style="font-size:20px;font-weight:800;margin-top:8px">${s.pakka} पक्के दिन — सर्टिफिकेट बन सकता है</div>
+    return html`<div class="page-head"><div><div class="h1">सर्टिफिकेट</div><div class="sub">90-day work certificate</div></div></div>
+      <div class="card" style="text-align:center;padding:22px 16px">
+        <div style="display:flex;justify-content:center">${ring(s.pakka, 90, { theme: 'light' })}</div>
+        <div class="h1" style="font-size:20px;margin-top:12px">${s.pakka} पक्के दिन — सर्टिफिकेट बन सकता है</div>
         <div class="sub">You have ${s.pakka} verified days in the last 12 months.</div>
-        <button class="btn primary block" style="margin-top:12px" data-action="issue-cert">📜 सर्टिफिकेट बनाएँ · Make certificate</button></div>`;
+        <button class="btn primary block" style="margin-top:14px" data-action="issue-cert">${ic('award', { size: 18 })}सर्टिफिकेट बनाएँ · Make certificate</button></div>`;
   }
   return documentView(app, data, cert);
 }
@@ -24,14 +25,17 @@ export async function render(app) {
 function notYet(app, data) {
   const s = data.summary;
   const kaccha = app.state.logs.filter((l) => l.status === 'kaccha');
-  return html`<div class="h1">सर्टिफिकेट</div><div class="sub">90-day work certificate</div>
-    <div class="card" style="display:grid;grid-template-columns:132px 1fr;gap:14px;align-items:center">${ring(s.pakka)}
-      <div><b style="font-size:18px">${90 - s.pakka} दिन और चाहिए</b><div class="sub">${90 - s.pakka} more verified days needed. Welfare boards register a worker with 90 days of building work in the last 12 months (Code on Social Security 2020, s.106).</div></div></div>
-    ${kaccha.length ? html`<div class="section-title">कच्चे दिन पक्के करवाएँ · Get unverified days confirmed</div>
-      <div class="card"><div class="sub" style="margin-bottom:8px">A day turns Pakka when two co-workers log the same site and contractor, or the contractor says "haan". You choose whether to ask the contractor.</div>
-      ${kaccha.map((l) => html`<div class="spread" style="padding:8px 0;border-top:1px solid var(--line)"><div><b>${dateShort(l.date, 'hi')}</b> · ${l.site_name_hi || l.site_name}<div class="sub">${l.contractor_name_hi || l.contractor_name} · ${l.corroborated_by.length} साथी</div></div>
-        <button class="btn ghost sm" data-action="confirm-link" data-id="${l.id}">ठेकेदार से हाँ · Ask contractor</button></div>`)}</div>` : ''}
-    <button class="btn ghost block" style="margin-top:12px" data-action="speak-cert">🔊 सुनें · Listen</button>`;
+  return html`<div class="page-head"><div><div class="h1">सर्टिफिकेट</div><div class="sub">90-day work certificate</div></div>
+      <button class="icon-btn" data-action="speak-cert" aria-label="Listen">${ic('volume', { size: 18 })}</button></div>
+    <div class="card" style="display:flex;gap:16px;align-items:center">${ring(s.pakka, 90, { theme: 'light', size: 108 })}
+      <div><div class="h1" style="font-size:19px;margin:0">${90 - s.pakka} दिन और चाहिए</div><div class="sub" style="margin-top:4px">${90 - s.pakka} more verified days. Boards register a worker with 90 days of building work in 12 months (Code on Social Security 2020, s.106).</div></div></div>
+    ${kaccha.length ? html`<div class="section-title">कच्चे दिन पक्के करवाएँ <span class="en">Get days confirmed</span></div>
+      <div class="list">
+        <div class="row" style="grid-template-columns:1fr"><div class="sub">A day turns Pakka when two co-workers log the same site and contractor, or the contractor says “haan”. Asking the contractor is your choice.</div></div>
+        ${kaccha.map((l) => html`<div class="row" style="grid-template-columns:1fr auto">
+          <div class="row-main"><p class="row-t">${dateShort(l.date, 'hi')} · ${l.site_name_hi || l.site_name}</p><p class="row-s">${l.contractor_name_hi || l.contractor_name} · ${l.corroborated_by.length} साथी · co-workers</p></div>
+          <button class="btn ghost sm" data-action="confirm-link" data-id="${l.id}">${ic('link', { size: 14 })}ठेकेदार से हाँ</button></div>`)}
+      </div>` : ''}`;
 }
 
 export function documentView(app, data, cert) {
@@ -41,18 +45,22 @@ export function documentView(app, data, cert) {
   const employers = new Set(rows.map((r) => r.contractor));
   const url = `${location.origin}/verify/${cert.code}`;
   return html`
-    <div class="spread no-print"><div><div class="h1">सर्टिफिकेट</div><div class="sub">Ready to print or share</div></div></div>
+    <div class="page-head no-print"><div><div class="h1">सर्टिफिकेट</div><div class="sub">Ready to print or share</div></div></div>
     <div class="btn-row no-print">
-      <button class="btn primary sm" data-action="print">🖨️ प्रिंट / PDF</button>
-      <button class="btn ghost sm" data-action="share" data-text="${`${w.name} — Haazri self-certification: ${cert.days} verified days of building work (${fmt(cert.from_date)} – ${fmt(cert.to_date)}). Verify: ${url}`}">WhatsApp</button>
-      <a class="btn ghost sm" href="/verify/${cert.code}" data-link>🔎 अधिकारी जाँच · Officer view</a>
-      <button class="btn ghost sm" data-action="speak-cert">🔊</button>
+      <button class="btn primary sm" data-action="print">${ic('printer', { size: 15 })}प्रिंट / PDF</button>
+      <button class="btn ghost sm" data-action="share" data-text="${`${w.name} — Haazri self-certification: ${cert.days} verified days of building work (${fmt(cert.from_date)} – ${fmt(cert.to_date)}). Verify: ${url}`}">${ic('message', { size: 15 })}WhatsApp</button>
+      <a class="btn ghost sm" href="/verify/${cert.code}" data-link>${ic('shield', { size: 15 })}अधिकारी जाँच · Officer view</a>
+      <button class="btn ghost sm" data-action="speak-cert" aria-label="Listen">${ic('volume', { size: 15 })}</button>
     </div>
     <article class="doc" aria-label="Self-certification document">
+      <div class="doc-band">
+        <div class="brandline"><img src="/img/logo.svg" width="26" height="26" alt="" style="border-radius:7px"><span>हाज़िरी · Haazri<br><small>Voice record of building work</small></span></div>
+        <div class="seal"><b>${cert.days}</b><span>verified</span></div>
+      </div>
       <h2>स्व-प्रमाणन: भवन एवं अन्य निर्माण कार्य के ${cert.days} दिन</h2>
       <h3>Self-certification of ${cert.days} days of building and other construction work<br>
       for registration / renewal as a beneficiary — Code on Social Security, 2020, s.106 (earlier BOCW Act, 1996, s.12)</h3>
-      <div class="stamp"><span>✓ ${cert.days} verified days in 12 months</span><span>Code: ${cert.code}</span></div>
+      <div class="stamp"><span>${ic('checkCircle', { size: 15 })} ${cert.days} verified days in 12 months</span><span>Code: ${cert.code}</span></div>
       <div class="kv">
         <b>Worker / श्रमिक</b><span>${w.name} (${w.name_hi})</span>
         <b>Home / निवास</b><span>${w.home} (${w.home_hi})</span>
@@ -87,6 +95,6 @@ export function mount(app) {
     const { path } = await api.confirmLink(el.dataset.id);
     const url = `${location.origin}${path}`;
     try { await navigator.clipboard.writeText(url); toast('लिंक कॉपी हुआ · Link copied — send it to the contractor'); } catch { toast(url, 6000); }
-    el.outerHTML = String(html`<a class="btn ghost sm" href="${path}" data-link>लिंक खोलें · Open link</a>`);
+    el.outerHTML = String(html`<a class="btn soft sm" href="${path}" data-link>${ic('external', { size: 14 })}लिंक खोलें</a>`);
   };
 }

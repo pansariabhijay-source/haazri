@@ -3,7 +3,8 @@
 // and never save without a "haan".
 import { api, ApiError } from './api.js';
 import * as S from './say.js';
-import { html, raw, $, chip, rupees, work, confetti, toast } from './ui.js';
+import { html, raw, $, chip, rupees, work, confetti, toast, ic } from './ui.js';
+import { icon } from './icons.js';
 import { addDays, dateShort, hoursWords, numberWords, WORK_TYPES } from '/shared/hindi.js';
 
 const REQUIRED = ['site', 'contractor', 'hours', 'wage_agreed', 'wage_paid'];
@@ -11,8 +12,8 @@ const FIELDS = ['date', 'site', 'contractor', 'work_type', 'hours', 'wage_agreed
 const LOW = 0.7;
 const STASH_KEY = 'haazri.draft';
 const OUTBOX_KEY = 'haazri.outbox';
-const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>';
-const STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+const MIC = icon('mic', { size: 30, stroke: 2.2 });
+const STOP = icon('stop', { size: 28 });
 
 // "Kya badalna hai?" → which field
 const FIELD_WORDS = [
@@ -31,11 +32,11 @@ const titleCase = (s) => String(s).replace(/\b[a-z]/g, (m) => m.toUpperCase());
 
 const PILL = {
   idle: ['आपकी बारी · Your turn', ''],
-  listening: ['● सुन रहा हूँ · Listening', 'listening'],
-  speaking: ['🔊 बोल रहा हूँ · Speaking', 'speaking'],
-  thinking: ['… समझ रहा हूँ · Thinking', 'thinking'],
-  done: ['✓ हो गया · Done', 'speaking'],
-  keypad: ['⌨️ बटन से · Keypad', ''],
+  listening: ['सुन रहा हूँ · Listening', 'listening'],
+  speaking: ['बोल रहा हूँ · Speaking', 'speaking'],
+  thinking: ['समझ रहा हूँ · Thinking', 'thinking'],
+  done: ['हो गया · Done', 'speaking'],
+  keypad: ['बटन से · Keypad', ''],
 };
 
 export class Conversation {
@@ -76,8 +77,8 @@ export class Conversation {
   mount() {
     this.sheet.innerHTML = `
       <div class="sheet-head">
-        <button class="icon-btn" data-action="close-sheet" aria-label="Close">✕</button>
-        <div class="title">आज की हाज़िरी <span class="en">· Today's work</span></div>
+        <button class="icon-btn" data-action="close-sheet" aria-label="Close">${icon('x', { size: 18 })}</button>
+        <div class="sh-title"><b>आज की हाज़िरी</b><span>Voice entry · बोलकर</span></div>
         <span class="state-pill" id="pill"></span>
       </div>
       <div class="entry" id="entry"></div>
@@ -85,19 +86,20 @@ export class Conversation {
       <div class="keypad" id="keypad" hidden></div>
       <div class="sheet-foot">
         <div class="interim" id="interim"></div>
+        <div class="wave" id="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="foot-row">
-          <div class="left"><button class="btn ghost sm" data-action="keypad" title="Fill with buttons">⌨️ बटन</button></div>
+          <button class="side-btn" data-action="keypad" title="Fill with buttons"><span class="bubble-ic">${icon('keyboard', { size: 20 })}</span>बटन</button>
           <button class="talk" id="talk" data-action="talk" aria-label="Speak">${MIC}</button>
-          <div class="right"><button class="btn ghost sm" data-action="type-toggle" title="Type instead">✍️ लिखें</button></div>
+          <button class="side-btn" data-action="type-toggle" title="Type instead"><span class="bubble-ic">${icon('pencil', { size: 19 })}</span>लिखें</button>
         </div>
         <div class="level" id="level" hidden><i></i></div>
         <div class="yn" id="yn">
-          <button class="btn primary" data-action="say-yes">✅ हाँ <small>Yes, save</small></button>
-          <button class="btn ghost" data-action="say-no">✏️ बदलो <small>Change</small></button>
+          <button class="btn primary" data-action="say-yes"></button>
+          <button class="btn ghost" data-action="say-no"></button>
         </div>
         <form class="typebox" id="typebox" hidden>
           <input id="typeInput" placeholder="या लिखकर भेजें · or type what you'd say" autocomplete="off" aria-label="Type instead of speaking">
-          <button class="btn primary sm" type="submit">भेजें</button>
+          <button class="btn primary sm" type="submit" aria-label="Send">${icon('send', { size: 17 })}</button>
         </form>
       </div>`;
     $('#typebox', this.sheet).addEventListener('submit', (e) => {
@@ -598,10 +600,11 @@ export class Conversation {
     if (g !== this.gen) return;
     if (!r.eligible) return this.finish(S.certNotYet(r.summary), g);
     const url = `${location.origin}/verify/${r.certificate.code}`;
-    this.addBot(null, html`<div class="hi">📜 सर्टिफिकेट तैयार · ${r.certificate.days} पक्के दिन</div>
-      <div class="en">Self-certification of ${r.certificate.days} days of building work · code <b>${r.certificate.code}</b></div>
-      <div class="actions"><a class="btn primary sm" href="/certificate" data-link data-close-sheet>देखें · View / Print</a>
-      <button class="btn ghost sm" data-action="share" data-text="${this.certShareText(r)}">WhatsApp</button></div>`, true);
+    this.addBot(null, html`<div class="result-top"><span class="label">सर्टिफिकेट · Certificate</span>${chip('pakka', { en: true })}</div>
+      <div class="result-place">${ic('award', { size: 17 })} ${r.certificate.days} पक्के दिन · self-certification</div>
+      <div class="en">Code <b>${r.certificate.code}</b> · every date, site and employer, verifiable online</div>
+      <div class="actions"><a class="btn primary sm" href="/certificate" data-link data-close-sheet>${ic('eye', { size: 15 })}देखें · View</a>
+      <button class="btn ghost sm" data-action="share" data-text="${this.certShareText(r)}">${ic('message', { size: 15 })}WhatsApp</button></div>`, true);
     return this.askYesNo(S.certReady(), { type: 'share', text: this.certShareText(r), url, after: '/certificate' }, g);
   }
 
@@ -615,9 +618,10 @@ export class Conversation {
     if (g !== this.gen) return;
     const c = r.complaint;
     const text = `Wage complaint ${c.ref}: ${this.worker.name} is owed ${rupees(c.amount)} by ${c.contractor.name} for ${c.days.length} days. Day-by-day record: ${location.origin}/shikayat?ref=${c.ref}`;
-    this.addBot(null, html`<div class="hi">📣 शिकायत ${c.ref}</div><div class="en">${rupees(c.amount)} · ${c.days.length} days · ${c.contractor.name}</div>
-      <div class="actions"><a class="btn primary sm" href="/shikayat?ref=${c.ref}" data-link data-close-sheet>चिट्ठी देखें · View letter</a>
-      <button class="btn ghost sm" data-action="share" data-text="${text}">WhatsApp</button></div>`, true);
+    this.addBot(null, html`<div class="result-top"><span class="label">शिकायत · Complaint</span><span class="chip vivaad">${ic('megaphone', { size: 13 })}${c.ref}</span></div>
+      <div class="result-place">${c.contractor.name} · ${rupees(c.amount)} · ${c.days.length} दिन</div>
+      <div class="actions"><a class="btn primary sm" href="/shikayat?ref=${c.ref}" data-link data-close-sheet>${ic('file', { size: 15 })}चिट्ठी देखें · View letter</a>
+      <button class="btn ghost sm" data-action="share" data-text="${text}">${ic('message', { size: 15 })}WhatsApp</button></div>`, true);
     return this.askYesNo(S.complaintDone(), { type: 'share', text, after: `/shikayat?ref=${c.ref}` }, g);
   }
 
@@ -633,9 +637,9 @@ export class Conversation {
     const list = contractor ? dues.byContractor.filter((x) => x.contractorId === contractor.id) : dues.byContractor;
     if (list.length) {
       this.addBot(null, html`<div class="label">हिसाब · Dues</div>${list.map((e) => html`
-        <div class="spread" style="margin-top:6px"><b>${e.contractor_hi || e.contractor}</b><b class="money-due">${rupees(e.amount)}</b></div>
+        <div class="result-top" style="margin-top:8px"><b>${e.contractor_hi || e.contractor}</b><b class="num money-due">${rupees(e.amount)}</b></div>
         <div class="en">${e.days.map((d) => `${dateShort(d.date, 'rom')}: −${rupees(d.due)}`).join(' · ')}</div>`)}
-        <div class="actions"><a class="btn ghost sm" href="/hisaab" data-link data-close-sheet>पूरा हिसाब · Full dues</a></div>`, true);
+        <div class="actions"><a class="btn ghost sm" href="/hisaab" data-link data-close-sheet>${ic('wallet', { size: 15 })}पूरा हिसाब · Full dues</a></div>`, true);
     }
     return this.finish(S.duesAnswer(dues, contractor), g);
   }
@@ -765,19 +769,19 @@ export class Conversation {
     const dates = [[this.today, 'आज'], [addDays(this.today, -1), 'कल'], [addDays(this.today, -2), 'परसों']];
     const on = (a, b) => (a && b && a === b ? 'on' : '');
     this.$('#keypad').innerHTML = String(html`
-      <div class="kp-group"><span class="label">📅 दिन · Day</span><div class="choices">${dates.map(([v, l]) => html`<button class="choice ${on(k.date, v)}" data-action="kp" data-k="date" data-v="${v}">${l} <span class="en">${dateShort(v, 'rom')}</span></button>`)}</div></div>
-      <div class="kp-group"><span class="label">📍 साइट · Site</span><div class="choices">${sites.map((s) => html`<button class="choice ${on(k.site?.id, s.id)}" data-action="kp" data-k="site" data-v="${s.id}">${s.hi || s.value}</button>`)}</div>
-        <input class="amount" style="font-size:16px;margin-top:6px" placeholder="नई साइट · new site" data-kp-input="site" value="${k.site && !k.site.id ? k.site.value : ''}"></div>
-      <div class="kp-group"><span class="label">👷 ठेकेदार · Contractor</span><div class="choices">${contractors.map((c) => html`<button class="choice ${on(k.contractor?.id, c.id)}" data-action="kp" data-k="contractor" data-v="${c.id}">${c.hi || c.value}</button>`)}</div>
-        <input class="amount" style="font-size:16px;margin-top:6px" placeholder="नया ठेकेदार · new contractor" data-kp-input="contractor" value="${k.contractor && !k.contractor.id ? k.contractor.value : ''}"></div>
-      <div class="kp-group"><span class="label">🔨 काम · Work</span><div class="choices">${Object.entries(WORK_TYPES).filter(([key]) => key !== 'kaam').map(([key, w]) => html`<button class="choice ${on(k.work, key)}" data-action="kp" data-k="work" data-v="${key}">${w.icon} ${w.hi}</button>`)}</div></div>
-      <div class="kp-group"><span class="label">⏱ घंटे · Hours</span><div class="stepper"><button data-action="kp" data-k="hours" data-v="-0.5">−</button><output>${k.hours}</output><button data-action="kp" data-k="hours" data-v="0.5">+</button></div></div>
-      <div class="kp-group"><span class="label">₹ तय · Agreed per day</span><input class="amount" inputmode="numeric" data-kp-input="agreed" value="${k.agreed}" placeholder="700">
+      <div class="kp-group"><span class="label">${ic('calendar', { size: 14 })}दिन · Day</span><div class="choices">${dates.map(([v, l]) => html`<button class="choice ${on(k.date, v)}" data-action="kp" data-k="date" data-v="${v}">${l} <span class="en">${dateShort(v, 'rom')}</span></button>`)}</div></div>
+      <div class="kp-group"><span class="label">${ic('pin', { size: 14 })}साइट · Site</span><div class="choices">${sites.map((s) => html`<button class="choice ${on(k.site?.id, s.id)}" data-action="kp" data-k="site" data-v="${s.id}">${s.hi || s.value}</button>`)}</div>
+        <input class="amount text" placeholder="नई साइट · new site" data-kp-input="site" value="${k.site && !k.site.id ? k.site.value : ''}"></div>
+      <div class="kp-group"><span class="label">${ic('hardhat', { size: 14 })}ठेकेदार · Contractor</span><div class="choices">${contractors.map((c) => html`<button class="choice ${on(k.contractor?.id, c.id)}" data-action="kp" data-k="contractor" data-v="${c.id}">${c.hi || c.value}</button>`)}</div>
+        <input class="amount text" placeholder="नया ठेकेदार · new contractor" data-kp-input="contractor" value="${k.contractor && !k.contractor.id ? k.contractor.value : ''}"></div>
+      <div class="kp-group"><span class="label">${ic('hammer', { size: 14 })}काम · Work</span><div class="choices">${Object.entries(WORK_TYPES).filter(([key]) => key !== 'kaam').map(([key, w]) => html`<button class="choice ${on(k.work, key)}" data-action="kp" data-k="work" data-v="${key}">${w.hi}</button>`)}</div></div>
+      <div class="kp-group"><span class="label">${ic('clock', { size: 14 })}घंटे · Hours</span><div class="stepper"><button data-action="kp" data-k="hours" data-v="-0.5" aria-label="less">${ic('minus', { size: 18 })}</button><output>${k.hours}</output><button data-action="kp" data-k="hours" data-v="0.5" aria-label="more">${ic('plus', { size: 18 })}</button></div></div>
+      <div class="kp-group"><span class="label">${ic('rupee', { size: 14 })}तय · Agreed per day</span><input class="amount" inputmode="numeric" data-kp-input="agreed" value="${k.agreed}" placeholder="700">
         <div class="choices" style="margin-top:6px">${[500, 600, 650, 700, 750, 800].map((v) => html`<button class="choice ${on(Number(k.agreed), v)}" data-action="kp" data-k="agreed" data-v="${v}">${rupees(v)}</button>`)}</div></div>
-      <div class="kp-group"><span class="label">₹ मिला · Paid today</span><input class="amount" inputmode="numeric" data-kp-input="paid" value="${k.paid}" placeholder="400">
+      <div class="kp-group"><span class="label">${ic('wallet', { size: 14 })}मिला · Paid today</span><input class="amount" inputmode="numeric" data-kp-input="paid" value="${k.paid}" placeholder="400">
         <div class="choices" style="margin-top:6px"><button class="choice" data-action="kp" data-k="paid" data-v="full">पूरा · full</button><button class="choice" data-action="kp" data-k="paid" data-v="0">कुछ नहीं · 0</button>${[300, 400, 500].map((v) => html`<button class="choice ${on(Number(k.paid), v)}" data-action="kp" data-k="paid" data-v="${v}">${rupees(v)}</button>`)}</div></div>
-      <button class="btn primary block" data-action="kp-done">आगे — पढ़कर सुनाओ ▶ <small>Review</small></button>
-      <button class="btn ghost block" style="margin-top:8px" data-action="kp-voice">🎙️ बोलकर भरें · Speak instead</button>`);
+      <button class="btn primary block" data-action="kp-done">आगे — पढ़कर सुनाओ ${ic('arrowRight', { size: 17 })}<small>Review</small></button>
+      <button class="btn ghost block" style="margin-top:8px" data-action="kp-voice">${ic('mic', { size: 17 })}बोलकर भरें · Speak instead</button>`);
   }
 
   readKeypadInputs() {
@@ -866,7 +870,7 @@ export class Conversation {
     const el = this.$('#pill');
     if (!el) return;
     const [text, cls] = PILL[state] || PILL.idle;
-    el.textContent = text;
+    el.innerHTML = `<i class="dot"></i><span>${text}</span>`;
     el.className = `state-pill ${cls}`;
   }
 
@@ -876,6 +880,7 @@ export class Conversation {
     t.className = `talk ${state === 'idle' ? '' : state}`;
     t.innerHTML = state === 'listening' ? STOP : MIC;
     t.setAttribute('aria-label', state === 'listening' ? 'Stop listening' : 'Speak');
+    this.$('#wave')?.classList.toggle('on', state === 'listening');
   }
 
   interim(text) { const el = this.$('#interim'); if (el) el.textContent = text ? `“${text}”` : ''; }
@@ -886,7 +891,13 @@ export class Conversation {
     if (!el) return;
     el.classList.toggle('show', on);
     const [y, n] = el.querySelectorAll('button');
-    if (kind === 'confirm') { y.innerHTML = '✅ हाँ <small>Yes, save</small>'; n.innerHTML = '✏️ बदलो <small>Change</small>'; } else { y.innerHTML = '✅ हाँ <small>Yes</small>'; n.innerHTML = '❌ नहीं <small>No</small>'; }
+    if (kind === 'confirm') {
+      y.innerHTML = `${icon('check', { size: 18, stroke: 2.6 })}हाँ <small>Yes, save</small>`;
+      n.innerHTML = `${icon('pencil', { size: 17 })}बदलो <small>Change</small>`;
+    } else {
+      y.innerHTML = `${icon('check', { size: 18, stroke: 2.6 })}हाँ <small>Yes</small>`;
+      n.innerHTML = `${icon('x', { size: 18, stroke: 2.4 })}नहीं <small>No</small>`;
+    }
   }
 
   addBot(line, extra = null, rich = false) {
@@ -902,11 +913,11 @@ export class Conversation {
   addUser(text, engine) {
     const chat = this.$('#chat');
     if (!chat) return;
-    const label = { typed: '✍️ typed', demo: '🧪 demo sample', button: '👆 button', keypad: '⌨️ keypad' }[engine]
-      || (String(engine).startsWith('sarvam') ? `🎙️ ${engine}` : `🎙️ ${String(engine).replace('browser:', 'browser speech · ')}`);
+    const [ico, label] = { typed: ['pencil', 'typed'], demo: ['flask', 'demo sample'], button: ['check', 'button'], keypad: ['keyboard', 'keypad'] }[engine]
+      || ['mic', String(engine).startsWith('sarvam') ? String(engine) : String(engine).replace('browser:', 'browser speech · ')];
     const div = document.createElement('div');
     div.className = 'bubble user';
-    div.innerHTML = String(html`${text}<span class="meta">${label}</span>`);
+    div.innerHTML = String(html`${text}<span class="meta">${ic(ico, { size: 12, stroke: 2.4 })}${label}</span>`);
     chat.appendChild(div);
     chat.scrollTop = chat.scrollHeight;
   }
@@ -915,11 +926,11 @@ export class Conversation {
     const l = res.log;
     const names = res.corroborators.map((c) => c.name_hi || c.name);
     this.addBot(null, html`
-      <div class="spread"><div class="label">हाज़िरी लगी · Saved</div>${chip(l.status)}</div>
-      <div style="margin-top:6px;font-weight:700">${l.site_name_hi || l.site_name} · ${l.contractor_name_hi || l.contractor_name} · ${l.hours} घंटे</div>
-      ${names.length ? html`<div class="en">✔ ${names.join(', ')} ने भी यही बताया · confirmed by co-workers</div>` : ''}
-      <div class="celebrate"><div class="big">${res.after.pakka}<span style="font-size:18px;color:var(--ink-3)">/90</span></div>
-      <div class="en">${res.before.pakka} → ${res.after.pakka} पक्के दिन · verified days</div></div>`, true);
+      <div class="result-top"><span class="label">हाज़िरी लगी · Saved</span>${chip(l.status, { en: true })}</div>
+      <div class="result-place">${l.site_name_hi || l.site_name} · ${l.contractor_name_hi || l.contractor_name} · ${l.hours} घंटे</div>
+      ${names.length ? html`<div class="result-who">${ic('users', { size: 15 })}${names.join(', ')} ने भी यही बताया · confirmed by co-workers</div>` : ''}
+      <div class="progress"><div class="progress-top"><b>${res.after.pakka}<small> / 90</small></b><span class="en">${res.before.pakka} → ${res.after.pakka} पक्के दिन · verified days</span></div>
+      <div class="pbar"><i style="width:${Math.min(100, (res.after.pakka / 90) * 100)}%"></i></div></div>`, true);
   }
 
   renderEntry() {
@@ -927,19 +938,20 @@ export class Conversation {
     if (!el) return;
     const d = this.draft;
     const cls = (f) => (this.expect === f ? 'asking' : d[f] ? (d[f].conf < LOW && !d[f].checked ? 'low' : 'ok') : '');
-    const val = (f, fn) => (d[f] ? fn(d[f]) : html`<small>${this.expect === f ? 'सुन रहा हूँ…' : '—'}</small>`);
+    const val = (f, fn) => (d[f] ? fn(d[f]) : html`<span class="ph">${this.expect === f ? 'सुन रहा हूँ…' : '—'}</span>`);
     const date = d.date?.value || this.today;
     const due = d.wage_agreed && d.wage_paid ? d.wage_agreed.value - d.wage_paid.value : null;
+    const field = (f, iconName, label, value, full = false) => html`<div class="f ${full ? 'full' : ''} ${cls(f)}"><span class="f-ic">${ic(iconName, { size: 16 })}</span><span class="f-txt"><span class="k">${label}</span><span class="v">${value}</span></span></div>`;
     el.innerHTML = String(html`
-      <div class="f ${cls('date')}"><div class="k">📅 दिन · Day</div><div class="v">${date === this.today ? 'आज' : dateShort(date, 'hi')} <small>${dateShort(date, 'rom')}</small></div></div>
-      <div class="f ${cls('hours')}"><div class="k">⏱ घंटे · Hours</div><div class="v">${val('hours', (s) => html`${hoursWords(s.value, 'hi')} <small>${s.value} h</small>`)}</div></div>
-      <div class="f full ${cls('site')}"><div class="k">📍 साइट · Site</div><div class="v">${val('site', (s) => html`${s.hi || s.value}${s.isNew ? html` <small>नई · new</small>` : ''}`)}</div></div>
-      <div class="f ${cls('contractor')}"><div class="k">👷 ठेकेदार · Contractor</div><div class="v">${val('contractor', (s) => html`${s.hi || s.value}${s.isNew ? html` <small>नए</small>` : ''}`)}</div></div>
-      <div class="f ${cls('work_type')}"><div class="k">🔨 काम · Work</div><div class="v">${val('work_type', (s) => { const w = work(s.value, s.label); return html`${w.icon} ${w.hi}`; })}</div></div>
+      ${field('date', 'calendar', 'दिन · Day', html`${date === this.today ? 'आज' : dateShort(date, 'hi')} <small>${dateShort(date, 'rom')}</small>`)}
+      ${field('hours', 'clock', 'घंटे · Hours', val('hours', (s) => html`${hoursWords(s.value, 'hi')} <small>${s.value} h</small>`))}
+      ${field('site', 'pin', 'साइट · Site', val('site', (s) => html`${s.hi || s.value}${s.isNew ? html` <small>नई · new</small>` : ''}`), true)}
+      ${field('contractor', 'hardhat', 'ठेकेदार · Contractor', val('contractor', (s) => html`${s.hi || s.value}${s.isNew ? html` <small>नए</small>` : ''}`))}
+      ${field('work_type', 'hammer', 'काम · Work', val('work_type', (s) => work(s.value, s.label).hi))}
       <div class="money">
-        <div class="f ${cls('wage_agreed')}"><div class="k">₹ तय · Agreed</div><div class="v">${val('wage_agreed', (s) => rupees(s.value))}</div></div>
-        <div class="f ${cls('wage_paid')}"><div class="k">₹ मिला · Paid</div><div class="v">${val('wage_paid', (s) => rupees(s.value))}</div></div>
-        <div class="f due ${due !== null ? 'ok' : ''}"><div class="k">₹ बाकी · Due</div><div class="v">${due !== null ? rupees(Math.max(0, due)) : html`<small>—</small>`}</div></div>
+        <div class="f ${cls('wage_agreed')}"><span class="k">तय · Agreed</span><span class="v">${val('wage_agreed', (s) => rupees(s.value))}</span></div>
+        <div class="f ${cls('wage_paid')}"><span class="k">मिला · Paid</span><span class="v">${val('wage_paid', (s) => rupees(s.value))}</span></div>
+        <div class="f due ${due !== null ? 'ok' : ''}"><span class="k">बाकी · Due</span><span class="v">${due !== null ? rupees(Math.max(0, due)) : html`<span class="ph">—</span>`}</span></div>
       </div>`);
   }
 }

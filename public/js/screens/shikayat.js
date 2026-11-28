@@ -1,4 +1,4 @@
-import { html, rupees, toast } from '../ui.js';
+import { html, rupees, toast, ic } from '../ui.js';
 import { api } from '../api.js';
 import { WORK_TYPES } from '/shared/hindi.js';
 import * as S from '../say.js';
@@ -12,23 +12,28 @@ export async function render(app) {
   const { worker, data } = await api.complaint(app.workerId, contractor);
   app.complaintData = data;
   if (!data) {
-    return html`<div class="h1">शिकायत</div><div class="sub">Wage complaint</div>
-      <div class="card" style="text-align:center"><div style="font-size:18px;font-weight:800">किसी ठेकेदार पे पैसा बाकी नहीं</div><div class="sub">No contractor owes you money right now.</div></div>`;
+    return html`<div class="page-head"><div><div class="h1">शिकायत</div><div class="sub">Wage complaint</div></div></div>
+      <div class="tile"><span class="tile-ic green">${ic('checkCircle', { size: 21 })}</span><span class="tile-body"><span class="tile-k">किसी ठेकेदार पे पैसा बाकी नहीं</span><span class="sub">No contractor owes you money right now.</span></span></div>`;
   }
   const site = app.state.sites.find((s) => s.name === data.days[0]?.site);
   const area = site?.area || 'the district where the work site is';
   const filed = Boolean(ref);
   return html`
-    <div class="h1">शिकायत</div><div class="sub">Wage complaint to the Labour Department</div>
-    <div class="card"><div class="spread"><div><b style="font-size:18px">${data.contractor.name_hi || data.contractor.name}</b><div class="sub">${data.days.length} दिन का पैसा बाकी · unpaid for ${data.days.length} days</div></div>
-      <div class="big-num money-due" style="font-size:26px">${rupees(data.amount)}</div></div>
-      ${filed ? html`<div class="banner green" style="margin-top:10px">✓ शिकायत तैयार · Complaint ${ref}</div>`
-        : html`<button class="btn red block" style="margin-top:12px" data-action="file-complaint" data-contractor="${data.contractor.id}">📣 शिकायत दर्ज करें · Prepare complaint</button>`}
-      <div class="btn-row no-print"><button class="btn ghost sm" data-action="print">🖨️ प्रिंट / PDF</button>
-        <button class="btn ghost sm" data-action="share" data-text="${`Wage complaint${ref ? ` ${ref}` : ''}: ${worker.name} is owed ${rupees(data.amount)} by ${data.contractor.name} for ${data.days.length} days of work. Record: ${location.href}`}">WhatsApp</button>
-        <button class="btn ghost sm" data-action="read-complaint">🔊 सुनें</button></div>
+    <div class="page-head"><div><div class="h1">शिकायत</div><div class="sub">Wage complaint to the Labour Department</div></div>
+      <button class="icon-btn" data-action="read-complaint" aria-label="Listen">${ic('volume', { size: 18 })}</button></div>
+    <div class="card">
+      <div class="result-top"><div><b style="font-size:17px">${data.contractor.name_hi || data.contractor.name}</b><div class="sub">${data.days.length} दिन का पैसा बाकी · unpaid for ${data.days.length} days</div></div>
+        <div class="num money-due" style="font-size:24px">${rupees(data.amount)}</div></div>
+      ${filed ? html`<div class="stamp-ok" style="margin-top:12px"><span class="chip pakka">${ic('check', { size: 13 })}शिकायत तैयार · ${ref}</span></div>`
+        : html`<button class="btn danger block" style="margin-top:14px" data-action="file-complaint" data-contractor="${data.contractor.id}">${ic('megaphone', { size: 17 })}शिकायत दर्ज करें · Prepare complaint</button>`}
+      <div class="btn-row no-print"><button class="btn ghost sm" data-action="print">${ic('printer', { size: 15 })}प्रिंट / PDF</button>
+        <button class="btn ghost sm" data-action="share" data-text="${`Wage complaint${ref ? ` ${ref}` : ''}: ${worker.name} is owed ${rupees(data.amount)} by ${data.contractor.name} for ${data.days.length} days of work. Record: ${location.href}`}">${ic('message', { size: 15 })}WhatsApp</button></div>
     </div>
     <article class="doc">
+      <div class="doc-band">
+        <div class="brandline"><img src="/img/logo.svg" width="26" height="26" alt="" style="border-radius:7px"><span>हाज़िरी · Haazri<br><small>Day-by-day wage record</small></span></div>
+        ${ref ? html`<span class="mono">${ref}</span>` : ''}
+      </div>
       <p>To,<br>The Assistant Labour Commissioner / Labour Officer,<br>${area}</p>
       <p><b>Subject:</b> Complaint for non-payment of agreed wages by contractor ${data.contractor.name} — ${rupees(data.amount)} for ${data.days.length} days${ref ? ` (Ref. ${ref})` : ''}</p>
       <p>Sir/Madam,</p>
