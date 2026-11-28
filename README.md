@@ -66,7 +66,7 @@ The **Helper desk** (`/helper`) has a *Reset demo data* button to replay the 89 
 - **Two jobs in one sentence** ("…phir Sharma ji ki site pe…") become two entries.
 - **Same day twice:** "Is din ki haazri pehle se lagi hai. Badalni hai?"
 
-The rules engine has **35 automated tests** (`npm test`), including ~50 real utterances in Hinglish, Devanagari, Bhojpuri, Maithili and English.
+There are **35 automated tests** (`npm test`): 28 for the understanding engine, covering about 50 real utterances in Hinglish, Devanagari, Bhojpuri, Maithili and English, and 7 end-to-end API tests.
 
 ## Environment variables
 
@@ -140,7 +140,7 @@ Requirements and the prompts to the AI coding agent were dictated with **Wispr F
 
 ## Why this matters (sources)
 
-- 5.65 crore construction workers are registered with state welfare boards, and about ₹66,000 crore of welfare cess is unspent (Ministry of Labour, July 2024). Construction employs about 7.5 crore people, India's second-largest employer (RBI KLEMS 2022-23, cited in Rajya Sabha).
+- 5.65 crore construction workers are registered with state welfare boards, and about ₹66,000 crore of welfare cess is unspent (Ministry of Labour, July 2024). Construction employs about 7.5 crore people, about 12% of India's workforce (RBI KLEMS 2022-23 and PLFS 2023-24, cited in Rajya Sabha).
 - Registration needs **90 days of building work in the preceding 12 months**, and lapses without it: Code on Social Security, 2020, ss. 106–107, in force since 21 Nov 2025 (earlier BOCW Act 1996, ss. 12, 14).
 - The 2018 Model Welfare Scheme lets boards accept self-certification with "full details of the sites, employer and number of days … verifiable at any given time". Indus Action (2025) found labour-chowk workers and migrants are the most excluded, and proposed peer references and a digital work passbook.
 - In Delhi, 12.9 lakh of 13.8 lakh registrations had expired by Dec 2024 (board dashboard, via Down To Earth). Only registered workers receive pollution-ban relief: ₹10,000 per worker announced in Dec 2025.
