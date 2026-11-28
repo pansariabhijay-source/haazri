@@ -3,6 +3,8 @@
 **Voice-first proof of work for India's daily-wage construction workers.**
 A mason who can barely read speaks for 15 seconds after work. Haazri turns it into a verified work record. Co-workers who logged the same site confirm each other. The record becomes proof of unpaid wages and the **90-day work certificate** that welfare boards require for registration.
 
+**Demo video (2:55):** https://youtu.be/YxGuOcyC2Zg
+
 > Theme: **Livelihoods and small business** · Wispr × Scaler "Build for Bharat", Round 2
 
 ---
