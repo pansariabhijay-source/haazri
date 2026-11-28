@@ -115,7 +115,7 @@ Why so few dependencies: one optional SDK, SQLite built into Node, and no front-
 | Dependency | Used for | If it gets costly or stops |
 |---|---|---|
 | Browser Web Speech (Google / Apple, free) | Speech-to-text with no key | Switch to Sarvam with one env var, or use keypad and typing (built in) |
-| Sarvam Saaras v4 / Bulbul v3 (optional) | Better Indian-language STT and a natural Hindi voice | Falls back to the browser automatically, per request |
+| Sarvam Saaras v4 / Bulbul v3 (optional) | Better Indian-language STT and a natural Hindi voice | Falls back to the browser automatically: read-back audio on the same request, speech-to-text from the next turn |
 | Claude (optional) | Re-reading sentences the rules engine is unsure of | Rules engine runs alone. The LLM is only called when needed |
 | SQLite + hash chain | Records, verification, audit | Local file. Nothing external |
 

@@ -284,7 +284,13 @@ route('POST', /^\/api\/stt$/, async (req, url) => {
   if (audio.length < 1000) throw new HttpError(400, 'No audio received');
   const worker = workerFrom(url.searchParams.get('worker'));
   const ctx = context(worker);
-  const keyterms = [...ctx.contractors.map((c) => c.name), ...ctx.sites.map((s) => s.name.split(',')[0]), 'shuttering', 'dihadi', 'thekedar'];
+  // Bias recognition toward the names this worker actually uses, then everyone else's.
+  const mine = R.recentLogs(db, worker.id, 60);
+  const keyterms = [
+    ...mine.map((l) => l.contractor_name), ...mine.map((l) => l.site_name?.split(',')[0]),
+    ...ctx.contractors.map((c) => c.name), ...ctx.sites.map((s) => s.name.split(',')[0]),
+    'shuttering', 'dihadi', 'thekedar',
+  ].filter(Boolean);
   try {
     return await transcribe(audio, req.headers['content-type'] || 'audio/webm', { language: url.searchParams.get('lang') || 'hi-IN', keyterms });
   } catch (err) {

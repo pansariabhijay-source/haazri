@@ -32,7 +32,8 @@ export class Voice {
   }
 
   get sttEngine() {
-    if (this.sarvam && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) return 'sarvam';
+    // After a Sarvam failure we switch to the browser's recogniser for the rest of the session.
+    if (this.sarvam && !this.sarvamDown && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) return 'sarvam';
     if (SR) return 'browser';
     return 'none';
   }
@@ -247,7 +248,8 @@ export class Voice {
       if (!r.transcript?.trim()) throw new VoiceError('no-match');
       return { text: r.transcript.trim(), engine: r.engine || 'sarvam', confidence: null };
     } catch (err) {
-      if (err instanceof VoiceError) throw err;
+      if (err instanceof VoiceError && err.code === 'no-match') throw err;
+      if (SR) this.sarvamDown = true; // fall back to browser speech from the next turn
       throw new VoiceError(err.status === 503 ? 'stt-failed' : 'network', err.message);
     }
   }
