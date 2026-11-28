@@ -1,0 +1,22 @@
+# Haazri on Vercel: the same app as ./Dockerfile, run as a container image on Vercel Functions.
+# `docker compose up` does not use this file.
+# Vercel containers are stateless and listen on port 80, so the database lives in /tmp.
+# Each fresh instance re-seeds the demo story (Ramesh at 89 verified days).
+FROM node:24-alpine
+
+WORKDIR /app
+ENV NODE_ENV=production \
+    PORT=80 \
+    HAAZRI_DB=/tmp/haazri.db \
+    DEMO_MODE=on \
+    TZ=Asia/Kolkata
+
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
+COPY server ./server
+COPY shared ./shared
+COPY public ./public
+
+EXPOSE 80
+CMD ["node", "--disable-warning=ExperimentalWarning", "server/index.js"]

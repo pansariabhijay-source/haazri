@@ -5,6 +5,8 @@ A mason who can barely read speaks for 15 seconds after work. Haazri turns it in
 
 **Demo video (2:55):** https://youtu.be/YxGuOcyC2Zg
 
+**Live demo:** https://haazri-mauve.vercel.app (a shared demo that resets when idle; *Helper desk → Reset demo data* replays 89 → 90)
+
 > Theme: **Livelihoods and small business** · Wispr × Scaler "Build for Bharat", Round 2
 
 ---
@@ -21,6 +23,8 @@ Open **http://localhost:3000** in Chrome (desktop or Android) and allow the micr
 You don't need a `.env` file or any API key. Speech uses the browser's built-in recognition and Hindi voice, and understanding runs on Haazri's offline rules engine.
 
 Optional hosting: [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/pansariabhijay-source/haazri). It uses `render.yaml` and the same Dockerfile on the free plan. The free plan sleeps when idle, so the first load takes about a minute.
+
+The live demo runs on Vercel as a container image (`Dockerfile.vercel` and `vercel.json`, Mumbai region). Vercel containers are stateless, so the database lives in `/tmp` there and each fresh instance re-seeds the demo story.
 
 ## Try the core flow in 60 seconds
 
