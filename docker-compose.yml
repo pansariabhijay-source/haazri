@@ -1,0 +1,22 @@
+# docker compose up  →  open http://localhost:3000
+# Every key below is optional: without them Haazri uses the browser's speech engine
+# and its offline rules engine, and the whole voice flow still works.
+services:
+  haazri:
+    build: .
+    image: haazri:local
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      DEMO_MODE: ${DEMO_MODE:-on}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_TTS_SPEAKER: ${SARVAM_TTS_SPEAKER:-shubh}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      HAAZRI_LLM_MODEL: ${HAAZRI_LLM_MODEL:-claude-opus-5-5}
+    volumes:
+      - haazri-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  haazri-data:

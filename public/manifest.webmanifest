@@ -1,0 +1,10 @@
+{
+  "name": "Haazri — voice proof of work",
+  "short_name": "Haazri",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#0F7B55",
+  "lang": "hi",
+  "icons": [{ "src": "/img/logo.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

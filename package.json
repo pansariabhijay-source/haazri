@@ -1,0 +1,19 @@
+{
+  "name": "haazri",
+  "version": "1.0.0",
+  "description": "Voice-first proof of work for India's daily-wage construction workers. Speak your workday; Haazri turns it into verified days, unpaid-wage records and a 90-day welfare certificate.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0"
+  }
+}
