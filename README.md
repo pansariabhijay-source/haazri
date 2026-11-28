@@ -18,6 +18,8 @@ docker compose up
 Open **http://localhost:3000** in Chrome (desktop or Android) and allow the microphone when asked.
 You don't need a `.env` file or any API key. Speech uses the browser's built-in recognition and Hindi voice, and understanding runs on Haazri's offline rules engine.
 
+Optional hosting: [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/pansariabhijay-source/haazri). It uses `render.yaml` and the same Dockerfile on the free plan. The free plan sleeps when idle, so the first load takes about a minute.
+
 ## Try the core flow in 60 seconds
 
 The demo story: **Ramesh**, a mason from Siwan, Bihar, has **89 verified days**. His co-workers Suresh and Mohan have already logged today at Gupta ji's Sector 62 site.

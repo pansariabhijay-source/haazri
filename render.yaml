@@ -1,0 +1,15 @@
+# One-click hosting on Render's free plan (optional — the app is judged via `docker compose up`).
+# Deploy: https://render.com/deploy?repo=https://github.com/pansariabhijay-source/haazri
+# Free instances sleep after ~15 idle minutes (the first visit then takes about a minute) and the
+# demo data re-creates itself on wake-up, so the 89 → 90 story always works.
+services:
+  - type: web
+    name: haazri
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEMO_MODE
+        value: "on"
